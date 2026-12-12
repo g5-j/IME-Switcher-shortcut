@@ -16,16 +16,25 @@ class IMESwitchActivity : ComponentActivity() {
     private var activityHadFocus = false
     private var pickerWasShown = false
     private var pickerRequested = false
+    private var pickerLaunchScheduled = false
 
     private val launchPicker = Runnable {
-        if (!isFinishing && !isDestroyed && !pickerRequested && activityHadFocus) {
-            pickerRequested = true
+        pickerLaunchScheduled = false
+
+        if (
+            !isFinishing &&
+            !isDestroyed &&
+            !pickerRequested &&
+            activityHadFocus &&
+            hasWindowFocus()
+        ) {
             try {
                 val manager = imeManager
                 if (manager == null) {
                     showPickerError()
                     finishPicker()
                 } else {
+                    pickerRequested = true
                     manager.showInputMethodPicker()
                 }
             } catch (_: Exception) {
@@ -66,16 +75,20 @@ class IMESwitchActivity : ComponentActivity() {
             }
 
             activityHadFocus = true
-            if (!pickerRequested) {
-                handler.removeCallbacks(launchPicker)
-                launchPicker.run()
-            }
+            schedulePickerOnNextFrame()
             return
         }
 
         if (activityHadFocus && pickerRequested) {
             pickerWasShown = true
         }
+    }
+
+    private fun schedulePickerOnNextFrame() {
+        if (pickerRequested || pickerLaunchScheduled || isFinishing || isDestroyed) return
+
+        pickerLaunchScheduled = true
+        window.decorView.postOnAnimation(launchPicker)
     }
 
     private fun showPickerError() {
@@ -88,13 +101,15 @@ class IMESwitchActivity : ComponentActivity() {
 
     private fun finishPicker() {
         if (isFinishing || isDestroyed) return
-        handler.removeCallbacks(launchPicker)
+        window.decorView.removeCallbacks(launchPicker)
+        pickerLaunchScheduled = false
         handler.removeCallbacks(pickerTimeout)
         TileServiceRefresh.request(this)
         finish()
     }
 
     override fun onDestroy() {
+        window.decorView.removeCallbacks(launchPicker)
         handler.removeCallbacksAndMessages(null)
         imeManager = null
         super.onDestroy()
