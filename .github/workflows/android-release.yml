@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build Android APKs
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -33,22 +33,27 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Build debug APK
-        run: ./gradlew --no-daemon clean assembleDebug
+      - name: Build debug and release APKs
+        run: ./gradlew --no-daemon clean assembleDebug assembleRelease
 
-      - name: Verify APK
+      - name: Verify APKs
         shell: bash
         run: |
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
-          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
-          ls -lh "$APK"
+          DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
+          RELEASE_APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$DEBUG_APK"
+          test -s "$RELEASE_APK"
+          echo "DEBUG_APK_PATH=$DEBUG_APK" >> "$GITHUB_ENV"
+          echo "RELEASE_APK_PATH=$RELEASE_APK" >> "$GITHUB_ENV"
+          ls -lh "$DEBUG_APK" "$RELEASE_APK"
 
-      - name: Upload build artifact
+      - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: IME-Switcher-Quick-Settings-debug
-          path: ${{ env.APK_PATH }}
+          name: IME-Switcher-Quick-Settings-APKs
+          path: |
+            ${{ env.DEBUG_APK_PATH }}
+            ${{ env.RELEASE_APK_PATH }}
           if-no-files-found: error
           retention-days: 30
 
@@ -60,11 +65,14 @@ jobs:
           target_commitish: quick-settings-tile
           prerelease: true
           make_latest: false
+          overwrite_files: true
           fail_on_unmatched_files: true
           body: |
             Automated build of the Quick Settings tile version.
 
-            - Replaces the persistent notification entry with a native Android Quick Settings tile.
-            - APK is debug-signed for direct installation and testing.
-            - Built by GitHub Actions from the quick-settings-tile branch.
-          files: ${{ env.APK_PATH }}
+            - app-debug.apk: Debug build for testing.
+            - app-release.apk: Release build, signed with the project's debug signing key for direct installation.
+            - Both APKs are built by GitHub Actions from the quick-settings-tile branch.
+          files: |
+            ${{ env.DEBUG_APK_PATH }}
+            ${{ env.RELEASE_APK_PATH }}
