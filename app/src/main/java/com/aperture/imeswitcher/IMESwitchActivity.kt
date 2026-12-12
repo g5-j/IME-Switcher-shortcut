@@ -68,7 +68,7 @@ class IMESwitchActivity : ComponentActivity() {
             activityHadFocus = true
             if (!pickerRequested) {
                 handler.removeCallbacks(launchPicker)
-                handler.postDelayed(launchPicker, PICKER_LAUNCH_DELAY_MS)
+                launchPicker.run()
             }
             return
         }
@@ -101,7 +101,6 @@ class IMESwitchActivity : ComponentActivity() {
     }
 
     companion object {
-        private const val PICKER_LAUNCH_DELAY_MS = 200L
         private const val PICKER_TIMEOUT_MS = 60_000L
     }
 }
