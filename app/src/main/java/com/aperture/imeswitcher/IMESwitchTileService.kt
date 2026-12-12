@@ -1,23 +1,66 @@
 package com.aperture.imeswitcher
 
 import android.app.PendingIntent
-import android.content.ComponentName
 import android.content.Intent
+import android.database.ContentObserver
 import android.graphics.drawable.Icon
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.provider.Settings
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import android.view.HapticFeedbackConstants
 import android.view.inputmethod.InputMethodManager
 
 class IMESwitchTileService : TileService() {
 
+    private val imeObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            updateTileState()
+        }
+
+        override fun onChange(selfChange: Boolean, uri: android.net.Uri?) {
+            updateTileState()
+        }
+    }
+
+    private var imeObserverRegistered = false
+
     override fun onStartListening() {
         super.onStartListening()
+        registerImeObserver()
         updateTileState()
+    }
+
+    override fun onStopListening() {
+        unregisterImeObserver()
+        super.onStopListening()
+    }
+
+    private fun registerImeObserver() {
+        if (imeObserverRegistered) return
+        try {
+            contentResolver.registerContentObserver(
+                Settings.Secure.getUriFor(Settings.Secure.DEFAULT_INPUT_METHOD),
+                false,
+                imeObserver
+            )
+            imeObserverRegistered = true
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun unregisterImeObserver() {
+        if (!imeObserverRegistered) return
+        try {
+            contentResolver.unregisterContentObserver(imeObserver)
+        } catch (_: Exception) {
+        } finally {
+            imeObserverRegistered = false
+        }
     }
 
     override fun onClick() {
