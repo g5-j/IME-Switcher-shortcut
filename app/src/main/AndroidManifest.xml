@@ -15,6 +15,7 @@
 
         <activity
             android:name=".IMESwitchActivity"
+            android:excludeFromRecents="true"
             android:exported="false"
             android:label="@string/title_activity_imeswitch"
             android:launchMode="singleTask"
