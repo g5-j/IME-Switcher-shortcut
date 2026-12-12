@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 class IMESwitchActivity : ComponentActivity() {
 
     private var imeManager: InputMethodManager? = null
+    private var activityHadFocus = false
     private var pickerWasShown = false
     private var pickerRequested = false
 
@@ -19,26 +20,32 @@ class IMESwitchActivity : ComponentActivity() {
 
         imeManager = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
 
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (!isFinishing && !isDestroyed) {
-                pickerRequested = true
-                imeManager?.showInputMethodPicker()
-            }
-        }, 300)
+        window.decorView.post {
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (!isFinishing && !isDestroyed) {
+                    pickerRequested = true
+                    imeManager?.showInputMethodPicker()
+                }
+            }, 300)
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
 
-        if (!hasFocus && pickerRequested) {
-            pickerWasShown = true
+        if (hasFocus) {
+            if (activityHadFocus && pickerWasShown) {
+                pickerWasShown = false
+                pickerRequested = false
+                onInputMethodPicked()
+            }
+
+            activityHadFocus = true
             return
         }
 
-        if (hasFocus && pickerWasShown) {
-            pickerWasShown = false
-            pickerRequested = false
-            onInputMethodPicked()
+        if (activityHadFocus && pickerRequested) {
+            pickerWasShown = true
         }
     }
 
