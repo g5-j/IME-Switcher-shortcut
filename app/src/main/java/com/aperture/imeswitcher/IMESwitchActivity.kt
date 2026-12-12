@@ -47,7 +47,7 @@ class IMESwitchActivity : ComponentActivity() {
             ?.currentInputMethodInfo
             ?.loadLabel(packageManager)
             ?.toString()
-            ?: getString(R.string.unknown_ime)
+            ?: "Unknown"
 
         Toast.makeText(this, "Selected IME is $currentIME", Toast.LENGTH_SHORT).show()
         finish()
