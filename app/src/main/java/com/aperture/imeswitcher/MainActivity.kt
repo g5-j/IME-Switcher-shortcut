@@ -1,41 +1,38 @@
 package com.aperture.imeswitcher
 
-import android.app.Activity
-import android.content.Context
-import android.content.Intent
+import android.content.ComponentName
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.provider.Settings
-import android.util.Log
-import android.view.View
-import android.view.inputmethod.InputMethodManager
-import android.widget.FrameLayout
-import android.widget.TextView
+import android.service.quicksettings.TileService
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.annotation.RequiresApi
-import androidx.core.app.NotificationManagerCompat
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
-            val intent = Intent()
-            intent.setAction(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-            intent.putExtra("android.provider.extra.APP_PACKAGE", packageName)
-            intent.putExtra("app_package", packageName)
-            intent.putExtra("app_uid", applicationInfo.uid)
-            startActivity(intent)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            TileService.requestAddTileService(
+                this,
+                ComponentName(this, IMESwitchTileService::class.java),
+                getString(R.string.tile_ime_switch),
+                Icon.createWithResource(this, R.drawable.ic_qs_ime),
+                mainExecutor
+            ) { result ->
+                val message = when (result) {
+                    TileService.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
+                        getString(R.string.tile_added)
+                    TileService.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
+                        getString(R.string.tile_already_added)
+                    else -> getString(R.string.tile_add_manual)
+                }
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                finish()
+            }
+        } else {
+            Toast.makeText(this, R.string.tile_add_manual, Toast.LENGTH_LONG).show()
+            finish()
         }
-
-        startForegroundService(Intent(this, IMESwitchService::class.java))
-    }
-
-    override fun onResume() {
-        super.onResume()
-        moveTaskToBack(false)
     }
 }
