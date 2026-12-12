@@ -16,13 +16,18 @@ class IMESwitchActivity : ComponentActivity() {
     private var activityHadFocus = false
     private var pickerWasShown = false
     private var pickerRequested = false
-    private var finishedByTimeout = false
 
     private val launchPicker = Runnable {
-        if (!isFinishing && !isDestroyed && !pickerRequested) {
+        if (!isFinishing && !isDestroyed && !pickerRequested && activityHadFocus) {
             pickerRequested = true
             try {
-                imeManager?.showInputMethodPicker()
+                val manager = imeManager
+                if (manager == null) {
+                    showPickerError()
+                    finishPicker()
+                } else {
+                    manager.showInputMethodPicker()
+                }
             } catch (_: Exception) {
                 showPickerError()
                 finishPicker()
@@ -32,13 +37,8 @@ class IMESwitchActivity : ComponentActivity() {
 
     private val pickerTimeout = Runnable {
         if (!isFinishing && !isDestroyed) {
-            finishedByTimeout = true
             if (!pickerWasShown) {
-                Toast.makeText(
-                    this,
-                    "Couldn't open keyboard picker",
-                    Toast.LENGTH_SHORT
-                ).show()
+                showPickerError()
             }
             finishPicker()
         }
@@ -46,10 +46,7 @@ class IMESwitchActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         imeManager = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-
-        handler.postDelayed(launchPicker, 300)
         handler.postDelayed(pickerTimeout, PICKER_TIMEOUT_MS)
     }
 
@@ -69,6 +66,10 @@ class IMESwitchActivity : ComponentActivity() {
             }
 
             activityHadFocus = true
+            if (!pickerRequested) {
+                handler.removeCallbacks(launchPicker)
+                handler.postDelayed(launchPicker, PICKER_LAUNCH_DELAY_MS)
+            }
             return
         }
 
@@ -87,7 +88,6 @@ class IMESwitchActivity : ComponentActivity() {
 
     private fun finishPicker() {
         if (isFinishing || isDestroyed) return
-
         handler.removeCallbacks(launchPicker)
         handler.removeCallbacks(pickerTimeout)
         TileServiceRefresh.request(this)
@@ -101,6 +101,7 @@ class IMESwitchActivity : ComponentActivity() {
     }
 
     companion object {
+        private const val PICKER_LAUNCH_DELAY_MS = 200L
         private const val PICKER_TIMEOUT_MS = 60_000L
     }
 }
